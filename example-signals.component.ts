@@ -1,3 +1,9 @@
+// shared service (or parent)
+readonly facilityLabel = signal<string | null>(null);
+
+  this.shared.facilityLabel.set(this.characteristicsForm.get('facilityName')?.value || id);
+
+
 import { ValidatorFn, Validators } from '@angular/forms';
 
 /**
