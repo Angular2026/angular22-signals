@@ -28,3 +28,64 @@ cr.setValidators(archivedCr ? null : requiredWith(names));
 su.setValidators(archivedSu != null
   ? [numberRangeValidator(0, 100)]
   : [requiredWith(names), numberRangeValidator(0, 100)]);
+
+
+
+import { requiredWith } from '.../validators/required-with.validator';
+
+updatePgnnrValidators(): void {
+  const cr = this.borrower.get('adjustedCounterpartyRating');
+  const su = this.borrower.get('adjustedSuGrrPercentage');
+  const comment = this.borrower.get('adjustedDataComment');
+  const archivedCr = this.borrower.get('archivedCounterpartyRating')?.value;
+  const archivedSu = this.borrower.get('archivedSuGrrPercentage')?.value;
+
+  // Params for the error messages (fallback to functional ID when no facility name)
+  const names = () => ({
+    facilityName: this.borrower.get('facilityName')?.value || this.borrower.get('functionalId')?.value,
+    borrowerName: this.borrower.get('borrowerName')?.value, // TODO: adapt to the real control name
+  });
+
+  // BR07: override mandatory when archived counterparty rating is empty
+  cr.setValidators(archivedCr ? null : requiredWith(names));
+
+  // BR08: override mandatory when archived SUGRR is empty
+  su.setValidators(
+    archivedSu != null
+      ? [numberRangeValidator(0, 100)]
+      : [requiredWith(names), numberRangeValidator(0, 100)],
+  );
+
+  comment.setValidators(
+    this.hasPgnnrOverride()
+      ? [Validators.required, Validators.maxLength(this.maxChars())]
+      : [Validators.maxLength(this.maxChars())],
+  );
+  [cr, su, comment].forEach(c => c.updateValueAndValidity({ emitEvent: false }));
+}
+
+
+/**
+ * Same as Validators.required, but the error carries a params resolver
+ * for the message: { required: () => ({ ...params }) }.
+ * Params are resolved when the alert is built, not when validation runs,
+ * so values patched later (e.g. by a sibling component or an HTTP call) are taken into account.
+ * @param params function returning the message params
+ * @param when   optional condition: if false, the field is not required
+ */
+export function requiredWith(
+  params: () => Record<string, unknown>,
+  when: () => boolean = () => true,
+): ValidatorFn {
+  return (c) => {
+    if (!when() || Validators.required(c) === null) return null;
+    return { required: params };
+  };
+}
+
+private requiredText(key: string, errors: Record<string, any>): string | undefined {
+  const raw = errors['required'];
+  // function (requiredWith) → resolve now; object → use as is; true (Validators.required) → no params
+  const params = typeof raw === 'function' ? raw() : typeof raw === 'object' ? raw : {};
+  return resolveMsg(customErrorMessages[key]?.['required'], params);
+}
