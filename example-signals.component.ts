@@ -1,3 +1,11 @@
+import { effect, untracked } from '@angular/core';
+
+// Re-run validators when the functional ID is received from the characteristics component
+private readonly revalidateOnFunctionalId = effect(() => {
+  const id = this.facilitiesService.functionalId(); // tracked: re-runs on each update
+  if (!id || !this.borrower) return;                // wait for a real value
+  untracked(() => this.updatePgnnrValidators());    // don't track signals read inside
+});
 
 
 const names = () => ({
