@@ -16,6 +16,13 @@ export function requiredWith(
   };
 }
 
+private requiredText(key: string, errors: Record<string, any>): string | undefined {
+  const raw = errors['required'];
+  // function (requiredWith) → resolve now; object → use as is; true (Validators.required) → no params
+  const params = typeof raw === 'function' ? raw() : typeof raw === 'object' ? raw : {};
+  return resolveMsg(customErrorMessages[key]?.['required'], params);
+}
+
 monControle: { required: (p) => $localize`:@@monMsgId:Texte ${p['monParam']}:monParam:` },
 
 
