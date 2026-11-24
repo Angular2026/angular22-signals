@@ -1,3 +1,12 @@
+
+
+const names = () => ({
+  facilityName:
+    this.facilityGrrForm().get('characteristics.facilityName')?.value ||
+    this.facilitiesService.functionalId(),
+  borrowerName: this.borrower.get('rmpmid')?.value,
+});
+
 // shared service (or parent)
 readonly facilityLabel = signal<string | null>(null);
 
