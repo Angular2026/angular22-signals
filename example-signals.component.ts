@@ -1,36 +1,28 @@
-it('should initialize the form on ngOnInit', () => {
-  const fetchSalesForRmpmIdSpy = jest.spyOn(component, 'fetchSalesForRmpmId');
-  const getItemsListSpy = jest.spyOn(component, 'getItemsList');
-  const initializeFormValuesSpy = jest.spyOn(component, 'patchCounterpartyDerivedFields');
+/**
+ * Model-specific data type → rating model used as SRP.
+ * Order matters: the first match wins if several models are found.
+ */
+private static final Map<Class<? extends ModelSpecificData>, RatingModel> SRP_BY_MODEL_DATA;
+static {
+    Map<Class<? extends ModelSpecificData>, RatingModel> map = new LinkedHashMap<>();
+    map.put(PdProjectFinanceRating.class, RatingModel.PPRFM010);
+    map.put(PgnnrRating.class, RatingModel.LGALM031); // TODO: real PGNNR class and enum value
+    SRP_BY_MODEL_DATA = Collections.unmodifiableMap(map);
+}
 
-  component.ngOnInit();
+public String getCurrentSrpUsed(String rmpmId) {
+    // Load once, not once per model
+    Optional<ModelSpecificData> inProgress = counterPartyRatingRepository
+            .findRatingInProgressByRmpmid(rmpmId)
+            .map(CounterPartyRating::getModelSpecificData);
+    WorkflowArchive proposed = workflowArchiveRepository.findLatestProposedArchive(rmpmId);
+    WorkflowArchive approved = workflowArchiveRepository.findLastApprovedArchive(rmpmId);
 
-  expect(fetchSalesForRmpmIdSpy).toHaveBeenCalledWith('123');
-  expect(getItemsListSpy).toHaveBeenCalled();
-  expect(initializeFormValuesSpy).toHaveBeenCalled();
-});
-
-it('should make comment required when GRR rating policy is overridden', () => {
-  component.defaultGrrRatingPolicy = 'DEFAULT_POLICY';
-  const form = component.facilityGrrForm();
-
-  form.get('borrower.overideGrrRatingPolicy')!.setValue('NEW_POLICY');
-
-  const comment = form.get('borrower.comment')!;
-  comment.setValue(null);
-  // requiredWith is used instead of Validators.required → check the error, not the validator reference
-  expect(comment.hasError('required')).toBe(true);
-  expect(form.get('borrower.grrRatingPolicy')!.value).toBe('NEW_POLICY');
-});
-
-it('should clear comment validators when GRR rating policy is back to default', () => {
-  component.defaultGrrRatingPolicy = 'DEFAULT_POLICY';
-  const form = component.facilityGrrForm();
-
-  form.get('borrower.overideGrrRatingPolicy')!.setValue('NEW_POLICY');
-  form.get('borrower.overideGrrRatingPolicy')!.setValue('DEFAULT_POLICY');
-
-  const comment = form.get('borrower.comment')!;
-  expect(comment.value).toBeNull();
-  expect(comment.hasError('required')).toBe(false);
-});
+    return SRP_BY_MODEL_DATA.entrySet().stream()
+            .filter(e -> inProgress.filter(e.getKey()::isInstance).isPresent()
+                    || archiveHasType(proposed, e.getKey())
+                    || archiveHasType(approved, e.getKey()))
+            .findFirst()
+            .map(e -> e.getValue().getDisplayValue() + " - " + e.getValue().name())
+            .orElse(null);
+}
