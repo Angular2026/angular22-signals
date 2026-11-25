@@ -1,21 +1,32 @@
-// Facility label for error messages: facility name if filled, otherwise the functional ID
-private readonly facilityParams = () => ({
-  facilityName:
-    this.facilityGrrForm().get('characteristics.facilityName')?.value ||
-    this.facilitiesService.functionalId(),
+// Re-run validators when the functional ID is received from the characteristics component
+private readonly revalidateOnFunctionalId = effect(() => {
+  const id = this.facilitiesService.functionalId(); // tracked
+  console.log('[borrower effect] functionalId =', id);
+  if (!id) return;
+  untracked(() => {
+    if (!this.borrower) return;
+    this.updatePgnnrValidators();
+    this.updateCommentValidators(this.facilityGrrForm().get('borrower.overideGrrRatingPolicy')?.value);
+  });
 });
 
-if (response !== this.defaultGrrRatingPolicy) {
-  const comment = this.facilityGrrForm().get('borrower.comment');
-  comment?.setValidators([requiredWith(this.facilityParams), Validators.maxLength(this.maxChars())]);
-  comment?.updateValueAndValidity();
+next: response => {
+  if (response === this.defaultGrrRatingPolicy) {
+    this.facilityGrrForm().get('borrower.comment')?.reset(null);
+  }
+  this.updateCommentValidators(response);
   this.facilityGrrForm().get('borrower.grrRatingPolicy')?.patchValue(response);
-} else {
-  // ...unchanged
+},
+
+
+  /** Sets the comment validators depending on the GRR rating policy (overridden → mandatory). */
+private updateCommentValidators(policy: unknown): void {
+  const comment = this.facilityGrrForm().get('borrower.comment');
+  if (!comment) return;
+  comment.setValidators(
+    policy != null && policy !== this.defaultGrrRatingPolicy
+      ? [requiredWith(() => this.facilityParams()), Validators.maxLength(this.maxChars())]
+      : null,
+  );
+  comment.updateValueAndValidity({ emitEvent: false });
 }
-
-comment.setValidators(this.hasPgnnrOverride()
-  ? [requiredWith(this.facilityParams), Validators.maxLength(this.maxChars())]
-  : [Validators.maxLength(this.maxChars())]);
-
-cr.setValidators(archivedCr ? null : requiredWith(this.facilityParams));
