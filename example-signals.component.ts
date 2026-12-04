@@ -173,3 +173,73 @@ bnppPositionComment: {
 overrideFacilityCountryOfRiskCode: {
   required: p => $localize`:@@facilityCountryOfRiskRequired:${p['facilityName'] ?? ''}:facilityName: : Saisissez une valeur pour le champ "Pays de risque de la facilité"`,
 },
+
+
+
+<div class="row-item fade-in">
+  <div class="row-label" i18n="@@facilityCountryOfRiskLabel">Pays de risque de la facilité</div>
+  <div class="row-content">
+    <div class="reference-currency-column">
+      <div class="reference-currency-row">
+        <div class="reference-currency-item">
+          <bnpp-workflow-display-data-item
+            [textContent]="rmpmCountryOfRiskLabel()"
+            [selected]="!facilityGrrForm().get('characteristics.overrideFacilityCountryOfRiskCode')?.value"
+            [readOnly]="true"
+            [colorTheme]="'FACILITY_THEME'"
+          ></bnpp-workflow-display-data-item>
+        </div>
+        <div class="reference-currency-item">
+          <bnpp-workflow-select-list
+            [placeholder]="countryOfRiskOverridePlaceholder"
+            [itemsList]="countryList"
+            [colorTheme]="colorTheme"
+            [selectControl]="$any(facilityGrrForm().get('characteristics.overrideFacilityCountryOfRiskCode'))"
+            (itemSelectedEvent)="onCountryOfRiskOverrideSelect()"
+          ></bnpp-workflow-select-list>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+@if (
+  facilityGrrForm().get('characteristics.overrideFacilityCountryOfRiskCode')?.touched &&
+  facilityGrrForm().get('characteristics.overrideFacilityCountryOfRiskCode')?.errors?.['required']
+) {
+  <div class="field-error-container">
+    <mat-error i18n="@@requiredFieldLabel">This field is required</mat-error>
+  </div>
+}
+
+
+
+  countryList: IItemList[] = [];
+
+readonly countryOfRiskOverridePlaceholder =
+  $localize`:@@facilityCountryOfRiskOverridePlaceholder:Choisir un autre pays de risque de la facilité`;
+
+/** RMPM country of risk (counterparty country of business). */
+readonly rmpmCountryOfRisk = computed(() =>
+  this.workflowDTO()?.counterPartyRating?.countryOfBusiness ?? null, // ← adapt to your source
+);
+
+readonly rmpmCountryOfRiskLabel = computed(() => this.rmpmCountryOfRisk()?.label ?? '-');
+
+fetchCountries(): void {
+  this.counterpartyReadService.fetchAllCountries() // ← same service as fetchAllCurrency
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe(response => {
+      if (Array.isArray(response)) {
+        this.countryList = response.map(country => ({
+          label: country.displayValue,
+          value: country.value,
+        }));
+      }
+    });
+}
+
+onCountryOfRiskOverrideSelect(): void {
+  const ctrl = this.facilityGrrForm().get('characteristics.overrideFacilityCountryOfRiskCode');
+  ctrl?.markAsTouched();
+  ctrl?.updateValueAndValidity({ emitEvent: false });
+}
