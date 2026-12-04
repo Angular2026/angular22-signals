@@ -19,22 +19,33 @@ readonly bnppCommentPlaceholder =
 readonly countryOfRiskOverridePlaceholder =
   $localize`:@@facilityCountryOfRiskOverridePlaceholder:Choisir un autre pays de risque de la facilité`;
 
-private readonly countrySearchTerm = signal('');
+private readonly countrySearchTerm$ = new Subject<string>();
+countriesList: IItemList[] = [];
 
-/** Country suggestions for the override (same API as country-data). */
-readonly countriesList = toSignal(
-  toObservable(this.countrySearchTerm).pipe(
-    debounceTime(300),
-    distinctUntilChanged(),
-    switchMap(term =>
-      term.trim().length > 2 ? this.workflowService.suggestCountry(term) : of([]),
-    ),
-    map((results: CounterPartyFieldSuggestResult[]) =>
-      (results ?? []).map(item => ({ label: item.name, value: item.code })),
-    ),
-  ),
-  { initialValue: [] as IItemList[] },
-);
+ngOnInit(): void {
+  // ...
+  this.listenCountrySearch();
+}
+
+private listenCountrySearch(): void {
+  this.countrySearchTerm$
+    .pipe(
+      debounceTime(300),
+      switchMap(term => this.workflowService.suggestCountry(term)),
+      takeUntilDestroyed(this.destroyRef),
+    )
+    .subscribe((results: CounterPartyFieldSuggestResult[]) => {
+      this.countriesList = (results ?? []).map(item => ({ label: item.name, value: item.code }));
+    });
+}
+
+onSearchCountryOfRisk(value: string): void {
+  if (value?.trim().length > 2) {
+    this.countrySearchTerm$.next(value);
+  } else {
+    this.countriesList = [];
+  }
+}
 
 overrideCountryOfRisk: IItemList | null = null;
 
