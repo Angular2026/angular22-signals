@@ -202,3 +202,31 @@ html:
     }
   }
 }
+
+
+
+const flattenedFacilityCharacteristics = {
+  ...facilityCharacteristics,
+  ...(facilityCharacteristics['facilityAmount'] && {
+    amount: facilityCharacteristics['facilityAmount'].amount,
+    unit: String(facilityCharacteristics['facilityAmount']?.unit || '').toLowerCase(),
+    currency: facilityCharacteristics['facilityAmount']?.currency?.isoValorization,
+  }),
+  ...(facilityCharacteristics['commitmentCode'] && {
+    commitmentCode: facilityCharacteristics['commitmentCode'].code,
+  }),
+  // Older facilities have no BNPP position → default Senior (otherwise the spread patches null)
+  bnppPosition: facilityCharacteristics?.bnppPosition ?? BnppPosition.SENIOR,
+};
+delete flattenedFacilityCharacteristics['facilityAmount'];
+this.facilityGrrForm().get('characteristics').patchValue(flattenedFacilityCharacteristics);
+
+// Country of risk chip: the autocomplete needs { label, value } (initialValue is one-shot)
+const ov = facilityCharacteristics?.overrideFacilityCountryOfRisk; // { code, name } from backend
+this.overrideCountryOfRisk = ov?.code ? { label: ov.name, value: ov.code, selected: true } : null;
+
+// Re-apply Junior rules (comment / country required) with the loaded values
+this.applyPgnnrCharacteristicsRules();
+
+this.selectedCommitmentCode.emit(facilityCharacteristics['commitmentCode']);
+// ... the rest stays unchanged
