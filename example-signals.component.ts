@@ -1,3 +1,5 @@
+V1.0.XXX__AER_07272NEXT-3005_add_bnpp_position_country_of_risk_facility_characteristics.sql
+    
 ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position VARCHAR(10) NULL;
 ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position_comment TEXT NULL;
 ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS override_country_of_risk_code VARCHAR(3) NULL;
