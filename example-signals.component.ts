@@ -1,103 +1,74 @@
-V1.0.XXX__AER_07272NEXT-3005_add_bnpp_position_country_of_risk_facility_characteristics.sql
-    
-ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position VARCHAR(10) NULL;
-ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position_comment TEXT NULL;
-ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS override_country_of_risk_code VARCHAR(3) NULL;
+<trans-unit id="bnppPositionLabel" datatype="html">
+  <source>Position de BNPP</source>
+  <target state="new">Position de BNPP</target>
+</trans-unit>
+<trans-unit id="bnppPositionSenior" datatype="html">
+  <source>Senior</source>
+  <target state="new">Senior</target>
+</trans-unit>
+<trans-unit id="bnppPositionJunior" datatype="html">
+  <source>Junior</source>
+  <target state="new">Junior</target>
+</trans-unit>
+<trans-unit id="bnppPositionCommentPlaceholder" datatype="html">
+  <source>Ajoutez un commentaire pour justifier la position de BNPP</source>
+  <target state="new">Ajoutez un commentaire pour justifier la position de BNPP</target>
+</trans-unit>
+<trans-unit id="facilityCountryOfRiskLabel" datatype="html">
+  <source>Pays de risque de la facilité</source>
+  <target state="new">Pays de risque de la facilité</target>
+</trans-unit>
+<trans-unit id="facilityCountryOfRiskOverridePlaceholder" datatype="html">
+  <source>Choisir un autre pays de risque de la facilité</source>
+  <target state="new">Choisir un autre pays de risque de la facilité</target>
+</trans-unit>
+<trans-unit id="bnppPositionRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Position de BNPP"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Position de BNPP"</target>
+</trans-unit>
+<trans-unit id="bnppPositionCommentRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Ajoutez un commentaire pour justifier la position de BNPP</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Ajoutez un commentaire pour justifier la position de BNPP</target>
+</trans-unit>
+<trans-unit id="facilityCountryOfRiskRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Pays de risque de la facilité"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Pays de risque de la facilité"</target>
+</trans-unit>
 
 
-
-public enum BnppPosition {
-    SENIOR,
-    JUNIOR
-}
-
-
-@Enumerated(EnumType.STRING)
-@Column(name = "bnpp_position")
-private BnppPosition bnppPosition;
-
-@Column(name = "bnpp_position_comment")
-private String bnppPositionComment;
-
-@Column(name = "override_country_of_risk_code")
-private String overrideCountryOfRiskCode;
-
-
-
-bnppPosition = facilityCharacteristics.bnppPosition;
-bnppPositionComment = facilityCharacteristics.bnppPositionComment;
-overrideCountryOfRiskCode = facilityCharacteristics.overrideCountryOfRiskCode;
-
-
-
-
-bnppPosition = builder.bnppPosition;
-bnppPositionComment = builder.bnppPositionComment;
-overrideCountryOfRiskCode = builder.overrideCountryOfRiskCode;
-
-
-
-
-
-private BnppPosition bnppPosition;
-private String bnppPositionComment;
-private String overrideCountryOfRiskCode;
-
-public Builder bnppPosition(BnppPosition v) { this.bnppPosition = v; return this; }
-public Builder bnppPositionComment(String v) { this.bnppPositionComment = v; return this; }
-public Builder overrideCountryOfRiskCode(String v) { this.overrideCountryOfRiskCode = v; return this; }
-
-
-
-
-
-private BnppPosition bnppPosition;
-private String bnppPositionComment;
-private String overrideFacilityCountryOfRiskCode;   // save: sent by the front
-private CountryDTO overrideFacilityCountryOfRisk;   // load: returned to the front as { code, name }
-
-
-
-public record CountryDTO(String code, String name) {}
-
-
-
-
-
-        // ...existing components,
-        BnppPosition bnppPosition,
-        String bnppPositionComment,
-        String overrideFacilityCountryOfRiskCode
-) {
-}
-
-
-
-.bnppPosition(characteristics.bnppPosition())
-.bnppPositionComment(characteristics.bnppPositionComment())
-.overrideCountryOfRiskCode(characteristics.overrideFacilityCountryOfRiskCode())
-
-
-
-.bnppPosition(characteristics.bnppPosition())
-.bnppPositionComment(characteristics.bnppPositionComment())
-.overrideCountryOfRiskCode(characteristics.overrideFacilityCountryOfRiskCode())
-
-
-
-
-@Mapping(target = "overrideFacilityCountryOfRiskCode", source = "overrideCountryOfRiskCode")
-@Mapping(target = "overrideFacilityCountryOfRisk",
-         expression = "java(toCountryDTO(entity.getOverrideCountryOfRiskCode()))")
-FacilityCharacteristicsDTO toDTO(FacilityCharacteristics entity);
-
-default CountryDTO toCountryDTO(String code) {
-    if (code == null || code.isBlank()) {
-        return null;
-    }
-    // Same lookup as overrideCountryOfBusiness (Asset Finance)
-    Country country = dataSyncCache.getCountryFromCache(code);
-    return country == null ? null : new CountryDTO(country.getCode(), country.getName());
-}
-
-
+<trans-unit id="bnppPositionLabel" datatype="html">
+  <source>Position de BNPP</source>
+  <target state="new">BNPP Position</target>
+</trans-unit>
+<trans-unit id="bnppPositionSenior" datatype="html">
+  <source>Senior</source>
+  <target state="new">Senior</target>
+</trans-unit>
+<trans-unit id="bnppPositionJunior" datatype="html">
+  <source>Junior</source>
+  <target state="new">Junior</target>
+</trans-unit>
+<trans-unit id="bnppPositionCommentPlaceholder" datatype="html">
+  <source>Ajoutez un commentaire pour justifier la position de BNPP</source>
+  <target state="new">Add a comment to justify the BNPP position</target>
+</trans-unit>
+<trans-unit id="facilityCountryOfRiskLabel" datatype="html">
+  <source>Pays de risque de la facilité</source>
+  <target state="new">Facility Country of risk</target>
+</trans-unit>
+<trans-unit id="facilityCountryOfRiskOverridePlaceholder" datatype="html">
+  <source>Choisir un autre pays de risque de la facilité</source>
+  <target state="new">Choose different facility country of risk</target>
+</trans-unit>
+<trans-unit id="bnppPositionRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Position de BNPP"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Please enter a value for the field "BNPP Position"</target>
+</trans-unit>
+<trans-unit id="bnppPositionCommentRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Ajoutez un commentaire pour justifier la position de BNPP</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Please add a comment to justify the BNPP position.</target>
+</trans-unit>
+<trans-unit id="facilityCountryOfRiskRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Pays de risque de la facilité"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Please enter a value for the field "Facility Country of risk"</target>
+</trans-unit>
