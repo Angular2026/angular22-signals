@@ -1,3 +1,8 @@
+ALTER TABLE facility_characteristics DROP COLUMN IF EXISTS override_country_of_risk_code;
+ALTER TABLE facility_characteristics DROP COLUMN IF EXISTS override_country_of_risk_id;
+DELETE FROM flyway_schema_history WHERE script LIKE '%AER_07272NEXT-3005%';
+
+
 ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position VARCHAR(10) NULL;
 ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position_comment TEXT NULL;
 
