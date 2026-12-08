@@ -1,36 +1,25 @@
-/** Model-specific characteristics fields: validators reset then re-applied on each model change. */
-private readonly MODEL_SPECIFIC_FIELDS = [
-  'isJunior',
-  'facilityUtilizationAmount',
-  'isEligibleToSubstitutionProcess',
-  'isFacilityContractuallySubordinated',
-];
+ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position VARCHAR(10) NULL;
+ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position_comment TEXT NULL;
 
-/** Characteristics validators that depend on the rating model used. */
-private applyModelSpecificValidators(): void {
-  const get = (name: string) => this.facilityGrrForm().get(`characteristics.${name}`);
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_name = 'facility_characteristics'
+          AND column_name = 'country_of_risk_override_id'
+    ) THEN
+        EXECUTE 'ALTER TABLE facility_characteristics ADD COLUMN country_of_risk_override_id bigint;';
+    END IF;
+END $$;
 
-  // 1. Reset: remove validators left by the previous model
-  this.MODEL_SPECIFIC_FIELDS.forEach(name => get(name)?.clearValidators());
-
-  // 2. Apply the current model's rules
-  switch (this.modelUsed) {
-    case RatingModelDescription[RatingModelCode.PD_ASSET_FINANCE]:
-      get('isJunior')?.setValidators(Validators.required);
-      get('facilityUtilizationAmount')?.setValidators(Validators.required);
-      break;
-    case RatingModelDescription[RatingModelCode.PD_PROJECT_FINANCE]:
-      get('isFacilityContractuallySubordinated')?.setValue(null, { emitEvent: false });
-      get('isEligibleToSubstitutionProcess')?.setValidators(Validators.required);
-      break;
-    case RatingModelDescription[RatingModelCode.GLOBAL_NON_RETAIL_RATING]:
-      get('isFacilityContractuallySubordinated')?.setValidators(Validators.required);
-      break;
-    default: // PD Large Corporate
-      get('isEligibleToSubstitutionProcess')?.setValidators(Validators.required);
-      get('isFacilityContractuallySubordinated')?.setValidators(Validators.required);
-  }
-
-  // 3. Recompute validity without triggering valueChanges (avoids loops)
-  this.MODEL_SPECIFIC_FIELDS.forEach(name => get(name)?.updateValueAndValidity({ emitEvent: false }));
-}
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM information_schema.table_constraints
+        WHERE constraint_name = 'fk_facility_country_of_risk_override'
+    ) THEN
+        EXECUTE 'ALTER TABLE facility_characteristics ADD CONSTRAINT fk_facility_country_of_risk_override FOREIGN KEY (country_of_risk_override_id) REFERENCES country(id);';
+    END IF;
+END $$;
