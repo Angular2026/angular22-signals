@@ -1,30 +1,45 @@
-ALTER TABLE facility_characteristics DROP COLUMN IF EXISTS override_country_of_risk_code;
-ALTER TABLE facility_characteristics DROP COLUMN IF EXISTS override_country_of_risk_id;
-DELETE FROM flyway_schema_history WHERE script LIKE '%AER_07272NEXT-3005%';
+getModelUsed() {
+  const policyCtrl = this.facilityGrrForm().get('borrower.overideGrrRatingPolicy');
+  if (!policyCtrl) return;
+
+  combineLatest([
+    this.workflowService.facilityGrrTypeValue$,
+    policyCtrl.valueChanges.pipe(startWith(policyCtrl.value), distinctUntilChanged()),
+  ])
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe(([facilityGrrType, policy]) => {
+      const overrideCode = getRatingModelFromGrrPolicy(policy);
+      const newModel = overrideCode
+        ? RatingModelDescription[overrideCode]
+        : this.getDefaultModelUsed(facilityGrrType);
+
+      // Reset only when the USER switches model (not on load / programmatic patch)
+      const modelChanged = !!this.modelUsed && this.modelUsed !== newModel;
+      this.modelUsed = newModel;
+
+      if (modelChanged && policyCtrl.dirty) {
+        this.resetCharacteristics();
+      }
+      this.applyModelSpecificValidators();
+      this.applyPgnnrCharacteristicsRules();
+    });
+}
 
 
-ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position VARCHAR(10) NULL;
-ALTER TABLE facility_characteristics ADD COLUMN IF NOT EXISTS bnpp_position_comment TEXT NULL;
 
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM information_schema.columns
-        WHERE table_name = 'facility_characteristics'
-          AND column_name = 'country_of_risk_override_id'
-    ) THEN
-        EXECUTE 'ALTER TABLE facility_characteristics ADD COLUMN country_of_risk_override_id bigint;';
-    END IF;
-END $$;
+/** Model switched by the user: clear the characteristics section (except the generated functional ID). */
+private resetCharacteristics(): void {
+  const group = this.facilityGrrForm().get('characteristics') as FormGroup;
+  const functionalId = group.get('functionalId')?.value;
 
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM information_schema.table_constraints
-        WHERE constraint_name = 'fk_facility_country_of_risk_override'
-    ) THEN
-        EXECUTE 'ALTER TABLE facility_characteristics ADD CONSTRAINT fk_facility_country_of_risk_override FOREIGN KEY (country_of_risk_override_id) REFERENCES country(id);';
-    END IF;
-END $$;
+  group.reset({ functionalId }, { emitEvent: false });
+  group.markAsPristine();
+  group.markAsUntouched();
+
+  // Component state tied to the cleared fields
+  this.commitmentCodeSaved = null;
+  this.currencyItemSelected = null;
+  this.overrideCountryOfRisk = null;
+  this.countriesList = [];
+}
+
