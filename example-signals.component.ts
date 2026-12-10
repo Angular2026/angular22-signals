@@ -1,26 +1,23 @@
 intializeFormValues(): void {
-  const c = (name: string) => this.facilityGrrForm().get(`characteristics.${name}`);
-  const p = () => this.facilityParams(); // facility name (or functional ID) for the messages
-
-  c('facilityName')?.addValidators(Validators.required);
-
-  // BR06 + BR07 (PGNNR): strictly positive
-  c('amount')?.addValidators(
-    this.isPgnnrModel
-      ? [requiredWith(p), withParams(positiveStrictValidator('strictlyPositive'), p)]
-      : [requiredWith(p), Validators.min(1)],
-  );
-  c('unit')?.addValidators(requiredWith(p));
-  c('currency')?.addValidators(requiredWith(p));
-
-  c('commitmentCode')?.addValidators(Validators.required);
-  c('implementationDate')?.addValidators(Validators.required);
-  c('maturityDate')?.addValidators(Validators.required);
-  c('isSubLimit')?.addValidators(Validators.required);
+  this.facilityGrrForm().get('characteristics.facilityName')?.addValidators(Validators.required);
+  this.facilityGrrForm()
+    .get('characteristics.amount')
+    .addValidators(
+      this.isPgnnrModel
+        ? [requiredWith(() => this.facilityParams()), withParams(positiveStrictValidator('strictlyPositive'), () => this.facilityParams())]
+        : [requiredWith(() => this.facilityParams()), Validators.min(1)],
+    );
+  this.facilityGrrForm().get('characteristics.unit').addValidators(requiredWith(() => this.facilityParams()));
+  this.facilityGrrForm().get('characteristics.hasEligibleCreditProtection');
+  this.facilityGrrForm().get('characteristics.currency').addValidators(requiredWith(() => this.facilityParams()));
+  this.facilityGrrForm().get('characteristics.commitmentCode').addValidators(Validators.required);
+  this.facilityGrrForm().get('characteristics.implementationDate').addValidators(Validators.required);
+  this.facilityGrrForm().get('characteristics.maturityDate').addValidators(Validators.required);
+  this.facilityGrrForm().get('characteristics.isSubLimit').addValidators(Validators.required);
 
   this.facilityGrrForm()
     .get('characteristics')
-    ?.setValidators(Validators.compose([validUtilizationAmountValidator()]));
+    .setValidators(Validators.compose([validUtilizationAmountValidator()]));
 
   this.applyModelSpecificValidators();
 }
