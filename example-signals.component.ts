@@ -1,10 +1,8 @@
-case RatingModelDescription[RatingModelCode.GLOBAL_NON_RETAIL_RATING]:
-  get('isFacilityContractuallySubordinated')?.setValue(null, { emitEvent: false });
-  // BR07: strictly positive, message with facility name
-  get('amount')?.setValidators([
-    Validators.required,
-    withParams(positiveStrictValidator('strictlyPositive'), () => this.facilityParams()),
-  ]);
-  break;
-
-get('amount')?.updateValueAndValidity({ emitEvent: false });
+// BR06 + BR07 (PGNNR): strictly positive, message with facility name
+this.facilityGrrForm()
+  .get('characteristics.amount')
+  .addValidators(
+    this.isPgnnrModel
+      ? [Validators.required, withParams(positiveStrictValidator('strictlyPositive'), () => this.facilityParams())]
+      : [Validators.required, Validators.min(1)],
+  );
