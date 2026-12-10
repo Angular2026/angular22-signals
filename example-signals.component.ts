@@ -1,23 +1,35 @@
-intializeFormValues(): void {
-  this.facilityGrrForm().get('characteristics.facilityName')?.addValidators(Validators.required);
-  this.facilityGrrForm()
-    .get('characteristics.amount')
-    .addValidators(
-      this.isPgnnrModel
-        ? [requiredWith(() => this.facilityParams()), withParams(positiveStrictValidator('strictlyPositive'), () => this.facilityParams())]
-        : [requiredWith(() => this.facilityParams()), Validators.min(1)],
-    );
-  this.facilityGrrForm().get('characteristics.unit').addValidators(requiredWith(() => this.facilityParams()));
-  this.facilityGrrForm().get('characteristics.hasEligibleCreditProtection');
-  this.facilityGrrForm().get('characteristics.currency').addValidators(requiredWith(() => this.facilityParams()));
-  this.facilityGrrForm().get('characteristics.commitmentCode').addValidators(Validators.required);
-  this.facilityGrrForm().get('characteristics.implementationDate').addValidators(Validators.required);
-  this.facilityGrrForm().get('characteristics.maturityDate').addValidators(Validators.required);
-  this.facilityGrrForm().get('characteristics.isSubLimit').addValidators(Validators.required);
+<trans-unit id="facilityAmountRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Montant"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Montant"</target>
+</trans-unit>
+<trans-unit id="facilityAmountStrictlyPositive" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Le montant de la facilité doit être strictement positive</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Le montant de la facilité doit être strictement positive</target>
+</trans-unit>
+<trans-unit id="facilityUnitRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Unité"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Unité"</target>
+</trans-unit>
+<trans-unit id="facilityCurrencyRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Devise"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Devise"</target>
+</trans-unit>
 
-  this.facilityGrrForm()
-    .get('characteristics')
-    .setValidators(Validators.compose([validUtilizationAmountValidator()]));
+<trans-unit id="facilityAmountRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Montant"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Please enter a value for the field "Amount"</target>
+</trans-unit>
+<trans-unit id="facilityAmountStrictlyPositive" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Le montant de la facilité doit être strictement positive</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Facility Amount must be strictly positive</target>
+</trans-unit>
+<trans-unit id="facilityUnitRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Unité"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Please enter a value for the field "Unit"</target>
+</trans-unit>
+<trans-unit id="facilityCurrencyRequired" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Saisissez une valeur pour le champ "Devise"</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Please enter a value for the field "Currency"</target>
+</trans-unit>
 
-  this.applyModelSpecificValidators();
-}
+
