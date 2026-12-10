@@ -1,45 +1,57 @@
-getModelUsed() {
-  const policyCtrl = this.facilityGrrForm().get('borrower.overideGrrRatingPolicy');
-  if (!policyCtrl) return;
+<!-- messages.fr.xlf -->
+<trans-unit id="facilityAmountStrictlyPositive" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Le montant de la facilité doit être strictement positive</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Le montant de la facilité doit être strictement positive</target>
+</trans-unit>
 
-  combineLatest([
-    this.workflowService.facilityGrrTypeValue$,
-    policyCtrl.valueChanges.pipe(startWith(policyCtrl.value), distinctUntilChanged()),
-  ])
-    .pipe(takeUntilDestroyed(this.destroyRef))
-    .subscribe(([facilityGrrType, policy]) => {
-      const overrideCode = getRatingModelFromGrrPolicy(policy);
-      const newModel = overrideCode
-        ? RatingModelDescription[overrideCode]
-        : this.getDefaultModelUsed(facilityGrrType);
+<!-- messages.en.xlf -->
+<trans-unit id="facilityAmountStrictlyPositive" datatype="html">
+  <source><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/> : Le montant de la facilité doit être strictement positive</source>
+  <target state="new"><x id="facilityName" equiv-text="p['facilityName'] ?? ''"/>: Facility Amount must be strictly positive</target>
+</trans-unit>
 
-      // Reset only when the USER switches model (not on load / programmatic patch)
-      const modelChanged = !!this.modelUsed && this.modelUsed !== newModel;
-      this.modelUsed = newModel;
 
-      if (modelChanged && policyCtrl.dirty) {
-        this.resetCharacteristics();
-      }
-      this.applyModelSpecificValidators();
-      this.applyPgnnrCharacteristicsRules();
-    });
+amount: {
+  // ...existing required message
+  strictlyPositive: p => $localize`:@@facilityAmountStrictlyPositive:${p['facilityName'] ?? ''}:facilityName: : Le montant de la facilité doit être strictement positive`,
+},
+
+private readonly MODEL_SPECIFIC_FIELDS = [
+  'amount',
+  'isJunior',
+  'facilityUtilizationAmount',
+  'isEligibleToSubstitutionProcess',
+  'isFacilityContractuallySubordinated',
+];
+
+private applyModelSpecificValidators(): void {
+  const get = (name: string) => this.facilityGrrForm().get(`characteristics.${name}`);
+  this.MODEL_SPECIFIC_FIELDS.forEach(name => get(name)?.clearValidators());
+
+  const isPgnnr = this.modelUsed === RatingModelDescription[RatingModelCode.GLOBAL_NON_RETAIL_RATING];
+
+  // BR07 (PGNNR): strictly positive with facility name in the message; other models unchanged
+  get('amount')?.setValidators(
+    isPgnnr
+      ? [Validators.required, withParams(strictlyPositiveValidator(), () => this.facilityParams())]
+      : [Validators.required, Validators.min(1)],
+  );
+
+  switch (this.modelUsed) {
+    // ... cases unchanged
+  }
+
+  this.MODEL_SPECIFIC_FIELDS.forEach(name => get(name)?.updateValueAndValidity({ emitEvent: false }));
 }
 
 
+import { ValidatorFn } from '@angular/forms';
 
-/** Model switched by the user: clear the characteristics section (except the generated functional ID). */
-private resetCharacteristics(): void {
-  const group = this.facilityGrrForm().get('characteristics') as FormGroup;
-  const functionalId = group.get('functionalId')?.value;
-
-  group.reset({ functionalId }, { emitEvent: false });
-  group.markAsPristine();
-  group.markAsUntouched();
-
-  // Component state tied to the cleared fields
-  this.commitmentCodeSaved = null;
-  this.currencyItemSelected = null;
-  this.overrideCountryOfRisk = null;
-  this.countriesList = [];
+/** BR07: value must be > 0. Empty values are left to `required`. */
+export function strictlyPositiveValidator(): ValidatorFn {
+  return control => {
+    const value = control.value;
+    if (value === null || value === undefined || value === '') return null;
+    return Number(value) > 0 ? null : { strictlyPositive: true };
+  };
 }
-
